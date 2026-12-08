@@ -1,0 +1,134 @@
+{
+  "id": "neon-pulse",
+  "title": "Neon Pulse",
+  "artist": "Synthwave Collective",
+  "difficulty": "Easy",
+  "bpm": 100,
+  "offset": 1.5,
+  "length": 41.9,
+  "cover": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnMSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwZDAyMjEiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxYjBiM2IiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9InVybCgjZzEpIi8+CjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwMCIgcj0iNjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwZjBmZiIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIwLjgiLz4KPGNpcmNsZSBjeD0iMTAwIiBjeT0iMTAwIiByPSI0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmYyZmQwIiBzdHJva2Utd2lkdGg9IjMiIG9wYWNpdHk9IjAuNyIvPgo8Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMDAiIHI9IjIwIiBmaWxsPSIjMDBmMGZmIiBvcGFjaXR5PSIwLjkiLz4KPHBhdGggZD0iTTIwIDE2MCBMNjAgMTIwIEwxMDAgMTUwIEwxNDAgOTAgTDE4MCAxMzAiIHN0cm9rZT0iI2ZmMmZkMCIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIiBvcGFjaXR5PSIwLjYiLz4KPC9zdmc+Cg==",
+  "notes": [
+    {
+      "time": 2.1,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 2.7,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 6.9,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 8.7,
+      "lane": 2,
+      "type": "hold",
+      "duration": 0.3
+    },
+    {
+      "time": 10.5,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 12.9,
+      "lane": 3,
+      "type": "hold",
+      "duration": 0.3
+    },
+    {
+      "time": 13.5,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 14.1,
+      "lane": 3,
+      "type": "golden"
+    },
+    {
+      "time": 17.1,
+      "lane": 1,
+      "type": "hold",
+      "duration": 0.6
+    },
+    {
+      "time": 17.7,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 18.9,
+      "lane": 1,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 23.1,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 24.3,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 24.9,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 27.3,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 29.1,
+      "lane": 3,
+      "type": "golden"
+    },
+    {
+      "time": 29.7,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 31.5,
+      "lane": 2,
+      "type": "hold",
+      "duration": 0.3
+    },
+    {
+      "time": 32.7,
+      "lane": 3,
+      "type": "hold",
+      "duration": 0.3
+    },
+    {
+      "time": 34.5,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 35.1,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 37.5,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 39.9,
+      "lane": 2,
+      "type": "slide",
+      "direction": "right"
+    }
+  ]
+}

@@ -1,0 +1,518 @@
+{
+  "id": "voltage-requiem",
+  "title": "Voltage Requiem",
+  "artist": "Null Vector",
+  "difficulty": "Expert",
+  "bpm": 165,
+  "offset": 1.0,
+  "length": 37.9,
+  "cover": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnMyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwNTAwMTQiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxYTAwMzAiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9InVybCgjZzMpIi8+CjxwYXRoIGQ9Ik0xMDAgMTAgTDcwIDEwMCBMOTUgMTAwIEw4MCAxOTAgTDE0MCA5MCBMMTEwIDkwIFoiIGZpbGw9IiNmZjJmZDAiIG9wYWNpdHk9IjAuODUiLz4KPHBhdGggZD0iTTEwMCAxMCBMNzAgMTAwIEw5NSAxMDAgTDgwIDE5MCBMMTQwIDkwIEwxMTAgOTAgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBmMGZmIiBzdHJva2Utd2lkdGg9IjIiLz4KPC9zdmc+Cg==",
+  "notes": [
+    {
+      "time": 2.091,
+      "lane": 3,
+      "type": "hold",
+      "duration": 0.182
+    },
+    {
+      "time": 2.636,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 3.0,
+      "lane": 1,
+      "type": "double",
+      "pairLane": 4
+    },
+    {
+      "time": 3.909,
+      "lane": 1,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 4.091,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 4.455,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 4.636,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 5.0,
+      "lane": 1,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 5.909,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 6.091,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 6.273,
+      "lane": 4,
+      "type": "hold",
+      "duration": 0.545
+    },
+    {
+      "time": 6.818,
+      "lane": 1,
+      "type": "golden"
+    },
+    {
+      "time": 7.0,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 7.182,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 7.545,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 8.273,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 8.818,
+      "lane": 3,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 9.182,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 9.727,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 9.909,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 10.273,
+      "lane": 2,
+      "type": "hold",
+      "duration": 0.182
+    },
+    {
+      "time": 11.364,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 11.545,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 11.727,
+      "lane": 1,
+      "type": "golden"
+    },
+    {
+      "time": 11.909,
+      "lane": 2,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 12.091,
+      "lane": 4,
+      "type": "hold",
+      "duration": 0.545
+    },
+    {
+      "time": 12.636,
+      "lane": 3,
+      "type": "double",
+      "pairLane": 4
+    },
+    {
+      "time": 13.0,
+      "lane": 4,
+      "type": "double",
+      "pairLane": 3
+    },
+    {
+      "time": 13.182,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 13.364,
+      "lane": 3,
+      "type": "hold",
+      "duration": 0.182
+    },
+    {
+      "time": 14.273,
+      "lane": 1,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 14.636,
+      "lane": 1,
+      "type": "double",
+      "pairLane": 4
+    },
+    {
+      "time": 15.182,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 15.545,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 15.909,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 16.091,
+      "lane": 1,
+      "type": "golden"
+    },
+    {
+      "time": 16.273,
+      "lane": 2,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 17.0,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 17.364,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 17.545,
+      "lane": 2,
+      "type": "double",
+      "pairLane": 3
+    },
+    {
+      "time": 17.727,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 17.909,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 18.273,
+      "lane": 4,
+      "type": "double",
+      "pairLane": 2
+    },
+    {
+      "time": 20.091,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 20.455,
+      "lane": 4,
+      "type": "double",
+      "pairLane": 3
+    },
+    {
+      "time": 20.636,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 21.0,
+      "lane": 3,
+      "type": "hold",
+      "duration": 0.182
+    },
+    {
+      "time": 21.182,
+      "lane": 1,
+      "type": "golden"
+    },
+    {
+      "time": 21.545,
+      "lane": 4,
+      "type": "double",
+      "pairLane": 1
+    },
+    {
+      "time": 21.727,
+      "lane": 2,
+      "type": "double",
+      "pairLane": 4
+    },
+    {
+      "time": 22.091,
+      "lane": 1,
+      "type": "hold",
+      "duration": 0.545
+    },
+    {
+      "time": 22.273,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 22.455,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 23.364,
+      "lane": 4,
+      "type": "hold",
+      "duration": 0.545
+    },
+    {
+      "time": 23.545,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 23.909,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 24.091,
+      "lane": 1,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 24.273,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 24.455,
+      "lane": 3,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 24.636,
+      "lane": 1,
+      "type": "golden"
+    },
+    {
+      "time": 24.818,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 25.545,
+      "lane": 2,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 26.091,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 26.455,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 26.818,
+      "lane": 1,
+      "type": "double",
+      "pairLane": 3
+    },
+    {
+      "time": 27.364,
+      "lane": 4,
+      "type": "double",
+      "pairLane": 2
+    },
+    {
+      "time": 27.727,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 27.909,
+      "lane": 1,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 28.091,
+      "lane": 3,
+      "type": "tap"
+    },
+    {
+      "time": 28.455,
+      "lane": 2,
+      "type": "hold",
+      "duration": 0.182
+    },
+    {
+      "time": 28.636,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 28.818,
+      "lane": 3,
+      "type": "golden"
+    },
+    {
+      "time": 29.0,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 29.182,
+      "lane": 1,
+      "type": "hold",
+      "duration": 0.182
+    },
+    {
+      "time": 29.909,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 30.273,
+      "lane": 4,
+      "type": "double",
+      "pairLane": 1
+    },
+    {
+      "time": 30.636,
+      "lane": 3,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 31.182,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 31.727,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 32.455,
+      "lane": 3,
+      "type": "double",
+      "pairLane": 4
+    },
+    {
+      "time": 32.818,
+      "lane": 2,
+      "type": "double",
+      "pairLane": 3
+    },
+    {
+      "time": 33.182,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 33.364,
+      "lane": 4,
+      "type": "tap"
+    },
+    {
+      "time": 33.727,
+      "lane": 4,
+      "type": "golden"
+    },
+    {
+      "time": 33.909,
+      "lane": 2,
+      "type": "hold",
+      "duration": 0.545
+    },
+    {
+      "time": 34.091,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 34.273,
+      "lane": 4,
+      "type": "hold",
+      "duration": 0.182
+    },
+    {
+      "time": 34.455,
+      "lane": 2,
+      "type": "tap"
+    },
+    {
+      "time": 34.636,
+      "lane": 1,
+      "type": "tap"
+    },
+    {
+      "time": 35.182,
+      "lane": 4,
+      "type": "hold",
+      "duration": 0.545
+    },
+    {
+      "time": 35.545,
+      "lane": 2,
+      "type": "slide",
+      "direction": "right"
+    },
+    {
+      "time": 35.727,
+      "lane": 4,
+      "type": "double",
+      "pairLane": 3
+    },
+    {
+      "time": 36.636,
+      "lane": 4,
+      "type": "double",
+      "pairLane": 1
+    }
+  ]
+}

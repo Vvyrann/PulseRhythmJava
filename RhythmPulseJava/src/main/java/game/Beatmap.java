@@ -1,6 +1,8 @@
 package game;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Collections;
 
 public class Beatmap {
     private final String title, audioPath;
@@ -16,7 +18,7 @@ public class Beatmap {
         }
         this.audioPath = audioPath;
         if(d == null){
-            throw new IllegalAccessException("Difficulty must not be null.");
+            throw new IllegalArgumentException("Difficulty must not be null.");
         }
         this.d = d;
         if(laneCount <= 0){
