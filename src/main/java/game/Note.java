@@ -11,6 +11,7 @@ public class Note {
     public boolean hit;
     public boolean missed;
     public boolean holding;
+    public Judgement holdJudgement;
     
     public Note(int id, int lane, NoteType type, long timeMs, long durationMs){
         this.id = id;
@@ -38,5 +39,6 @@ public class Note {
         this.hit = false;
         this.missed = false;
         this.holding = false;
+        this.holdJudgement = null;
     }
 }

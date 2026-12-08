@@ -1,6 +1,5 @@
 package game;
 
-import java.util.*;
 
 public class Lane {
     public record laneColor(String name, String color, int r, int g, int b) {};

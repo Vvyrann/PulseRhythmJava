@@ -1,7 +1,6 @@
 package game;
 
 import input.InputManager;
-import java.util.List;
 
 // when the game is running
 public class GameSession {
@@ -20,8 +19,6 @@ public class GameSession {
         this.inputM = new InputManager();
         this.scoreM = new ScoreManager();
 
-        missIndex = 0;
-
         this.running = false;
         this.paused = false;
     }
@@ -37,7 +34,6 @@ public class GameSession {
         startTime = System.nanoTime();
         pausedTime = 0;
         activeHold = null;
-        missIndex = 0;
 
         running = true;
         paused = false;
@@ -175,51 +171,35 @@ public class GameSession {
 
         note.hit = true;
         scoreM.record(judgement);
-        updateMissIndex();
 
         return judgement;
     }
 
     // update misses
     // What it does:
-    // - Checks every unresolved note.
-    // - Determines whether its hit window has expired.
-    // - Marks expired notes as missed.
-    // - Updates the score and resets the combo through ScoreManager.
+    // - Unplayed tap notes -> MISS after their hit window expires.
+    // - Unplayed hold notes -> MISS only after their endpoint.
+    // - Successfully started holds → ignored because note.hit is already true.
+    // - Later notes -> still checked even if an earlier hold hasn't expired.
 
     public void updateMisses(){
         long currentTime = getSongTimeMs();
         double hitWindow = 200 * beatmap.getDifficulty().hitWindowMult;
 
-        List<Note> notes = beatmap.getNotes();
-
-        while(missIndex < notes.size()){
-            Note note = notes.get(missIndex);
-
+        for(Note note : beatmap.getNotes()){
             if(note.isResolved()){
-                missIndex++;
                 continue;
             }
 
-            if(currentTime > note.timeMs + hitWindow){
+            if(note.isHold()){
+                if(currentTime >= note.endTimeMs()){
+                    note.missed = true;
+                    scoreM.record(Judgement.MISS);
+                }
+            }else if(currentTime > note.timeMs + hitWindow){
                 note.missed = true;
                 scoreM.record(Judgement.MISS);
-                missIndex++;
-            }else{
-                break;
             }
-        }
-    }
-
-    // fixes optimization issue by adding missIndex;
-    private int missIndex;
-    
-    // prevents hitTapNote() from resolving missNotes
-    private void updateMissIndex(){
-        List<Note> notes = beatmap.getNotes();
-
-        while(missIndex < notes.size() && notes.get(missIndex).isResolved()){
-            missIndex++;
         }
     }
 
@@ -247,32 +227,38 @@ public class GameSession {
 
         note.hit = true;
         note.holding = true;
+        note.holdJudgement = judgement;
+
         activeHold = note;
-
-        scoreM.record(judgement);
-
-        updateMissIndex();
 
         return judgement;
     }
 
     // hold notes handling
+    // - Release before endpoint -> MISS.
+    // - Release at or after endpoint -> saved judgement awarded.
     public void releasedHoldNote(int lane){
         if(activeHold == null || activeHold.lane != lane){
             return;
         }
+
         if(getSongTimeMs() < activeHold.endTimeMs()){
             activeHold.missed = true;
-            scoreM.breakCombo();
+            scoreM.record(Judgement.MISS);
+        }else{
+            scoreM.record(activeHold.holdJudgement);
         }
+
         activeHold.holding = false;
         activeHold = null;
     }
+
 
     // check to see if hold note was completed successful
     // If the player releases before the hold note ends, it counts as a MISS.
     // If the player releases after the note ends, no penalty is given.
     // The active hold is cleared afterward.
+    
     public void updateHoldNote(){
         if(activeHold == null){
             return;
@@ -282,9 +268,11 @@ public class GameSession {
 
         if(currentTime >= activeHold.endTimeMs()){
             activeHold.holding = false;
+            scoreM.record(activeHold.holdJudgement);
             activeHold = null;
         }
     }
+
 
     // connecting input with game session
     public Judgement onLanePressed(int lane){
