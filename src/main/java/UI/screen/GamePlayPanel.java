@@ -2,6 +2,12 @@ package UI.screen;
 
 import UI.AppFrame;
 import UI.Theme;
+import audio.BeatmapPlayer;
+import game.GameSession;
+import game.Judgement;
+import game.Lane;
+import game.Note;
+import models.Song;
 
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -21,15 +27,14 @@ import java.awt.event.KeyEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
@@ -39,14 +44,13 @@ public class GamePlayPanel extends JPanel {
     private static final int[] LANE_KEY_CODES = {
             KeyEvent.VK_D, KeyEvent.VK_F, KeyEvent.VK_J, KeyEvent.VK_K
     };
-    private static final Color[] LANE_COLORS = {
-            Theme.CYAN_ACCENT, Theme.ELECTRIC_BLUE, Theme.NEON_PURPLE, Theme.NEON_PINK
-    };
-
     private final AppFrame appFrame;
-    private final Random random = new Random();
+    private GameSession gameSession;
+    private BeatmapPlayer beatmapPlayer;
+    private long trackLengthMs = 180_000;
+    private int noteSpeedSetting = 5;
 
-    private SongSelectionPanel.SongData currentSong;
+    private Song currentSong;
     private String currentDifficulty = "Medium";
 
     private JLabel songTitleLabel;
@@ -56,12 +60,15 @@ public class GamePlayPanel extends JPanel {
     private JLabel comboLabel;
     private JLabel judgementLabel;
     private JButton pauseButton;
+    private JProgressBar hpBar;
+    private int currentHp = 100;
+    private boolean gameEnded;
 
     private NoteHighwayPanel highwayPanel;
     private Timer gameLoopTimer;
     private boolean paused = false;
     private int elapsedTicks = 0;
-    private static final int TOTAL_TICKS = 900;
+    private final Lane[] lanes = {new Lane(0), new Lane(1), new Lane(2), new Lane(3)};
 
     private int score = 0;
     private int combo = 0;
@@ -72,7 +79,6 @@ public class GamePlayPanel extends JPanel {
     private int missCount = 0;
 
     private final List<FallingNote> activeNotes = new ArrayList<FallingNote>();
-    private final boolean[] lanePressed = new boolean[4];
 
     public GamePlayPanel(AppFrame appFrame) {
         this.appFrame = appFrame;
@@ -106,6 +112,17 @@ public class GamePlayPanel extends JPanel {
         trackInfo.add(songTitleLabel);
         trackInfo.add(Box.createVerticalStrut(2));
         trackInfo.add(difficultyLabel);
+        hpBar = new JProgressBar(0, 100);
+        hpBar.setValue(100);
+        hpBar.setString("HP 100 / 100");
+        hpBar.setStringPainted(true);
+        hpBar.setForeground(Theme.STATUS_SUCCESS);
+        hpBar.setBackground(Theme.BG_SURFACE);
+        hpBar.setPreferredSize(new Dimension(250, 20));
+        hpBar.setMaximumSize(new Dimension(250, 20));
+        hpBar.setBorderPainted(false);
+        trackInfo.add(Box.createVerticalStrut(6));
+        trackInfo.add(hpBar);
 
         JPanel scoreInfo = new JPanel(new FlowLayout(FlowLayout.RIGHT, 24, 0));
         scoreInfo.setOpaque(false);
@@ -168,6 +185,9 @@ public class GamePlayPanel extends JPanel {
 
         JLabel keysHint = Theme.createCenteredLabel("Press D  F  J  K", Theme.FONT_BODY_BOLD, Theme.TEXT_PRIMARY);
         keysHint.setAlignmentX(CENTER_ALIGNMENT);
+        JLabel holdHint = Theme.createCenteredLabel("Hold the key through long notes",
+                Theme.FONT_SMALL, Theme.TEXT_MUTED);
+        holdHint.setAlignmentX(CENTER_ALIGNMENT);
 
         side.add(Box.createVerticalGlue());
         side.add(comboTitle);
@@ -179,6 +199,8 @@ public class GamePlayPanel extends JPanel {
         side.add(controlsTitle);
         side.add(Box.createVerticalStrut(4));
         side.add(keysHint);
+        side.add(Box.createVerticalStrut(8));
+        side.add(holdHint);
 
         return side;
     }
@@ -193,6 +215,7 @@ public class GamePlayPanel extends JPanel {
             @Override
             public void actionPerformed(ActionEvent e) {
                 stopLoop();
+                appFrame.stopAudio();
                 appFrame.showSongSelection();
             }
         });
@@ -206,15 +229,6 @@ public class GamePlayPanel extends JPanel {
             }
         });
 
-        JButton finishButton = Theme.createPrimaryButton("FINISH STAGE");
-        finishButton.setPreferredSize(new Dimension(170, 40));
-        finishButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                completeStage();
-            }
-        });
-
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         left.setOpaque(false);
         left.add(quitButton);
@@ -222,7 +236,6 @@ public class GamePlayPanel extends JPanel {
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
         right.setOpaque(false);
         right.add(pauseButton);
-        right.add(finishButton);
 
         footer.add(left, BorderLayout.WEST);
         footer.add(right, BorderLayout.EAST);
@@ -239,8 +252,9 @@ public class GamePlayPanel extends JPanel {
                 int code = e.getKeyCode();
                 for (int lane = 0; lane < LANE_KEY_CODES.length; lane++) {
                     if (code == LANE_KEY_CODES[lane]) {
-                        lanePressed[lane] = true;
-                        checkLaneHit(lane);
+                        lanes[lane].press();
+                        syncSessionTime();
+                        showJudgement(gameSession.handleKeyPressed(code));
                         highwayPanel.repaint();
                         break;
                     }
@@ -250,9 +264,11 @@ public class GamePlayPanel extends JPanel {
             @Override
             public void keyReleased(KeyEvent e) {
                 int code = e.getKeyCode();
+                syncSessionTime();
+                gameSession.handleKeyReleased(code);
                 for (int lane = 0; lane < LANE_KEY_CODES.length; lane++) {
                     if (code == LANE_KEY_CODES[lane]) {
-                        lanePressed[lane] = false;
+                        lanes[lane].release();
                         highwayPanel.repaint();
                         break;
                     }
@@ -272,9 +288,18 @@ public class GamePlayPanel extends JPanel {
         });
     }
 
-    public void startSong(SongSelectionPanel.SongData song, String difficulty) {
+    public void startSong(Song song, String difficulty, GameSession session,
+                          BeatmapPlayer beatmapPlayer, long trackLengthMs, int noteSpeedSetting) {
         this.currentSong = song;
         this.currentDifficulty = difficulty != null ? difficulty : "Medium";
+        this.gameSession = session;
+        this.beatmapPlayer = beatmapPlayer;
+        this.trackLengthMs = Math.max(1, trackLengthMs);
+        this.noteSpeedSetting = Math.max(1, Math.min(10, noteSpeedSetting));
+        currentHp = 100;
+        gameEnded = false;
+        hpBar.setValue(currentHp);
+        hpBar.setString("HP 100 / 100");
 
         songTitleLabel.setText(song != null ? song.getTitle() : "Unknown Track");
         difficultyLabel.setText("Difficulty: " + this.currentDifficulty);
@@ -290,6 +315,7 @@ public class GamePlayPanel extends JPanel {
         paused = false;
         pauseButton.setText("PAUSE");
         activeNotes.clear();
+        gameSession.start();
         judgementLabel.setText("READY");
         judgementLabel.setForeground(Theme.NEON_PURPLE);
 
@@ -302,10 +328,17 @@ public class GamePlayPanel extends JPanel {
         if (gameLoopTimer != null && gameLoopTimer.isRunning()) {
             gameLoopTimer.stop();
         }
+        if (gameSession != null) gameSession.stop();
     }
 
     private void togglePause() {
         paused = !paused;
+        if (paused) gameSession.pause(); else gameSession.resume();
+        if (paused) {
+            appFrame.pauseAudio();
+        } else {
+            appFrame.resumeAudio();
+        }
         pauseButton.setText(paused ? "RESUME" : "PAUSE");
         judgementLabel.setText(paused ? "PAUSED" : "GO!");
         judgementLabel.setForeground(paused ? Theme.STATUS_WARNING : Theme.CYAN_ACCENT);
@@ -317,86 +350,85 @@ public class GamePlayPanel extends JPanel {
 
     private void updateFrame() {
         elapsedTicks++;
-
-        int spawnInterval = getSpawnIntervalForDifficulty();
-        if (elapsedTicks % spawnInterval == 0) {
-            int lane = random.nextInt(4);
-            activeNotes.add(new FallingNote(lane, -20.0));
+        for (Lane lane : lanes) lane.update(0.016);
+        syncSessionTime();
+        long songTime = gameSession.getSongTimeMs();
+        gameSession.updateMisses();
+        gameSession.updateHoldNote();
+        syncScore();
+        if (currentHp <= 0) {
+            completeStage(true);
+            return;
         }
 
-        double speed = getNoteSpeedForDifficulty();
-        int receptorY = highwayPanel.getReceptorY();
-
-        Iterator<FallingNote> it = activeNotes.iterator();
-        while (it.hasNext()) {
-            FallingNote note = it.next();
-            note.y += speed;
-            if (note.y > receptorY + 48) {
-                it.remove();
-                registerHit("MISS", 0);
+        activeNotes.clear();
+        long approachMs = 800 + (10 - noteSpeedSetting) * 220L;
+        for (Note note : getActiveBeatmapNotes()) {
+            if (note.isHold() && note.holding) {
+                long remaining = Math.max(0, note.endTimeMs() - songTime);
+                activeNotes.add(new FallingNote(note.lane, highwayPanel.getReceptorY(),
+                        note.timeMs, remaining, true, true));
+            } else if (!note.isResolved() && note.timeMs >= songTime && note.timeMs <= songTime + approachMs) {
+                double fraction = 1.0 - (double) (note.timeMs - songTime) / approachMs;
+                int top = 24;
+                int receptor = highwayPanel.getReceptorY();
+                activeNotes.add(new FallingNote(note.lane, top + fraction * (receptor - top),
+                        note.timeMs, note.durationMs, note.isHold(), false));
             }
         }
-
         highwayPanel.repaint();
-
-        if (elapsedTicks >= TOTAL_TICKS) {
-            completeStage();
+        if (songTime >= trackLengthMs
+                && getActiveBeatmapNotes().stream().allMatch(Note::isResolved)) {
+            completeStage(false);
         }
     }
 
-    private void checkLaneHit(int lane) {
-        int receptorY = highwayPanel.getReceptorY();
-        FallingNote closest = null;
-        double minDist = Double.MAX_VALUE;
-
-        for (FallingNote note : activeNotes) {
-            if (note.lane == lane) {
-                double dist = Math.abs(note.y - receptorY);
-                if (dist < minDist) {
-                    minDist = dist;
-                    closest = note;
-                }
-            }
-        }
-
-        if (closest != null && minDist <= 55) {
-            activeNotes.remove(closest);
-            if (minDist <= 18) {
-                registerHit("PERFECT", 300);
-            } else if (minDist <= 36) {
-                registerHit("GREAT", 200);
-            } else {
-                registerHit("GOOD", 100);
-            }
+    private void syncSessionTime() {
+        if (appFrame.hasLoadedAudio()) {
+            gameSession.synchronizeSongTime(appFrame.getAudioPositionMs());
         }
     }
 
-    private void registerHit(String judgement, int basePoints) {
-        if ("MISS".equals(judgement)) {
-            combo = 0;
-            missCount++;
-            judgementLabel.setForeground(Theme.STATUS_DANGER);
-        } else {
-            combo++;
-            if (combo > maxCombo) {
-                maxCombo = combo;
-            }
-            score += basePoints + (combo * 10);
+    private List<Note> getActiveBeatmapNotes() {
+        return appFrame.hasLoadedAudio() ? beatmapPlayer.getNotes() : gameSession.getBeatmap().getNotes();
+    }
 
-            if ("PERFECT".equals(judgement)) {
-                perfectCount++;
-                judgementLabel.setForeground(Theme.CYAN_ACCENT);
-            } else if ("GREAT".equals(judgement)) {
-                greatCount++;
-                judgementLabel.setForeground(Theme.STATUS_SUCCESS);
-            } else {
-                goodCount++;
-                judgementLabel.setForeground(Theme.STATUS_WARNING);
-            }
-        }
+    private void showJudgement(Judgement judgement) {
+        if (judgement == null) return;
+        judgementLabel.setText(judgement.name());
+        judgementLabel.setForeground(switch (judgement) {
+            case PERFECT -> Theme.CYAN_ACCENT;
+            case GREAT -> Theme.STATUS_SUCCESS;
+            case GOOD, BAD -> Theme.STATUS_WARNING;
+            case MISS -> Theme.STATUS_DANGER;
+        });
+        syncScore();
+        if (currentHp <= 0) completeStage(true);
+        highwayPanel.repaint();
+    }
 
-        judgementLabel.setText(judgement);
+    private void syncScore() {
+        game.ScoreManager manager = gameSession.getScoreManager();
+        score = (int) Math.min(Integer.MAX_VALUE, manager.getScore());
+        combo = manager.getCombo();
+        maxCombo = manager.getMaxCombo();
+        perfectCount = manager.getCount(Judgement.PERFECT);
+        greatCount = manager.getCount(Judgement.GREAT);
+        goodCount = manager.getCount(Judgement.GOOD) + manager.getCount(Judgement.BAD);
+        missCount = manager.getCount(Judgement.MISS);
+        int badCount = manager.getCount(Judgement.BAD);
+        currentHp = Math.max(0, Math.min(100, 100 - missCount * 12 - badCount * 5
+                + perfectCount));
+        hpBar.setValue(currentHp);
+        hpBar.setString("HP " + currentHp + " / 100");
+        hpBar.setForeground(currentHp <= 25 ? Theme.STATUS_DANGER
+                : currentHp <= 55 ? Theme.STATUS_WARNING : Theme.STATUS_SUCCESS);
         updateHudLabels();
+    }
+
+    private Color getLaneColor(int index) {
+        Lane.laneColor laneColor = lanes[index].color;
+        return new Color(laneColor.r(), laneColor.g(), laneColor.b());
     }
 
     private void updateHudLabels() {
@@ -407,12 +439,7 @@ public class GamePlayPanel extends JPanel {
     }
 
     private double calculateAccuracy() {
-        int totalHits = perfectCount + greatCount + goodCount + missCount;
-        if (totalHits == 0) {
-            return 100.0;
-        }
-        double weighted = perfectCount + (greatCount * 0.75) + (goodCount * 0.5);
-        return (weighted / totalHits) * 100.0;
+        return gameSession == null ? 100.0 : gameSession.getScoreManager().getAccuracyPercent();
     }
 
     private String calculateGrade(double accuracy) {
@@ -428,45 +455,16 @@ public class GamePlayPanel extends JPanel {
         return "D";
     }
 
-    private void completeStage() {
+    private void completeStage(boolean lost) {
+        if (gameEnded) return;
+        gameEnded = true;
         stopLoop();
-
-        int total = perfectCount + greatCount + goodCount + missCount;
-        if (total == 0) {
-            perfectCount = 320;
-            greatCount = 28;
-            goodCount = 6;
-            missCount = 2;
-            maxCombo = 290;
-            score = 924600;
-        }
+        syncScore();
 
         double acc = calculateAccuracy();
-        String grade = calculateGrade(acc);
+        String grade = lost ? "F" : calculateGrade(acc);
         appFrame.finishGameplay(currentSong, currentDifficulty, score, acc, maxCombo, grade,
                 perfectCount, greatCount, goodCount, missCount);
-    }
-
-    private int getSpawnIntervalForDifficulty() {
-        if ("Easy".equalsIgnoreCase(currentDifficulty)) {
-            return 34;
-        } else if ("Hard".equalsIgnoreCase(currentDifficulty)) {
-            return 18;
-        } else if ("Extreme".equalsIgnoreCase(currentDifficulty)) {
-            return 13;
-        }
-        return 25;
-    }
-
-    private double getNoteSpeedForDifficulty() {
-        if ("Easy".equalsIgnoreCase(currentDifficulty)) {
-            return 4.5;
-        } else if ("Hard".equalsIgnoreCase(currentDifficulty)) {
-            return 7.5;
-        } else if ("Extreme".equalsIgnoreCase(currentDifficulty)) {
-            return 9.2;
-        }
-        return 6.0;
     }
 
     @Override
@@ -478,10 +476,18 @@ public class GamePlayPanel extends JPanel {
     private static class FallingNote {
         final int lane;
         double y;
+        final long timeMs;
+        final long holdDurationMs;
+        final boolean hold;
+        final boolean holding;
 
-        FallingNote(int lane, double y) {
+        FallingNote(int lane, double y, long timeMs, long holdDurationMs, boolean hold, boolean holding) {
             this.lane = lane;
             this.y = y;
+            this.timeMs = timeMs;
+            this.holdDurationMs = holdDurationMs;
+            this.hold = hold;
+            this.holding = holding;
         }
     }
 
@@ -515,7 +521,8 @@ public class GamePlayPanel extends JPanel {
             g2.setStroke(new BasicStroke(1.5f));
             g2.draw(bg);
 
-            double progress = Math.min(1.0, (double) elapsedTicks / TOTAL_TICKS);
+            double progress = gameSession == null ? 0
+                    : Math.min(1.0, (double) gameSession.getSongTimeMs() / trackLengthMs);
             g2.setColor(Theme.BG_SURFACE);
             g2.fillRoundRect(startX + 12, 12, highwayW - 24, 6, 6, 6);
             if (progress > 0) {
@@ -526,10 +533,12 @@ public class GamePlayPanel extends JPanel {
 
             for (int i = 0; i < 4; i++) {
                 int lx = startX + i * laneW;
-                if (lanePressed[i]) {
-                    Color c = LANE_COLORS[i];
-                    g2.setPaint(new GradientPaint(lx, receptorY - 180, new Color(c.getRed(), c.getGreen(), c.getBlue(), 0),
-                            lx, receptorY, new Color(c.getRed(), c.getGreen(), c.getBlue(), 70)));
+                if (lanes[i].pressGlow > 0) {
+                    Color c = getLaneColor(i);
+                    int glowAlpha = (int) (lanes[i].pressGlow * 90);
+                    g2.setPaint(new GradientPaint(lx, receptorY - 180,
+                            new Color(c.getRed(), c.getGreen(), c.getBlue(), 0),
+                            lx, receptorY, new Color(c.getRed(), c.getGreen(), c.getBlue(), glowAlpha)));
                     g2.fillRect(lx, 24, laneW, receptorY - 24);
                 }
                 if (i > 0) {
@@ -547,9 +556,10 @@ public class GamePlayPanel extends JPanel {
             for (int i = 0; i < 4; i++) {
                 int cx = startX + i * laneW + laneW / 2;
                 int r = 20;
-                Color c = LANE_COLORS[i];
+                Color c = getLaneColor(i);
 
-                g2.setColor(lanePressed[i] ? c : new Color(c.getRed(), c.getGreen(), c.getBlue(), 70));
+                int receptorAlpha = lanes[i].press ? 255 : (int) (70 + lanes[i].pressGlow * 100);
+                g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), receptorAlpha));
                 g2.fillOval(cx - r, receptorY - r, r * 2, r * 2);
 
                 g2.setColor(c);
@@ -559,7 +569,7 @@ public class GamePlayPanel extends JPanel {
                 String keyText = LANE_KEYS[i];
                 int tx = cx - fm.stringWidth(keyText) / 2;
                 int ty = receptorY + r + 24;
-                g2.setColor(lanePressed[i] ? Theme.TEXT_PRIMARY : Theme.TEXT_SECONDARY);
+                g2.setColor(lanes[i].press ? Theme.TEXT_PRIMARY : Theme.TEXT_SECONDARY);
                 g2.drawString(keyText, tx, ty);
             }
 
@@ -568,7 +578,17 @@ public class GamePlayPanel extends JPanel {
                 int nw = laneW - 24;
                 int nh = 20;
                 int ny = (int) note.y - nh / 2;
-                Color c = LANE_COLORS[note.lane];
+                Color c = getLaneColor(note.lane);
+
+                if (note.hold) {
+                    long approachMs = 800 + (10 - noteSpeedSetting) * 220L;
+                    int holdHeight = (int) Math.min(receptorY - 28,
+                            (double) note.holdDurationMs / approachMs * (receptorY - 24));
+                    int holdTop = note.holding ? receptorY - holdHeight : ny - holdHeight;
+                    g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 110));
+                    g2.fillRoundRect(nx + nw / 3, holdTop, Math.max(8, nw / 3),
+                            Math.max(8, holdHeight), 8, 8);
+                }
 
                 g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 80));
                 g2.fillRoundRect(nx - 2, ny - 2, nw + 4, nh + 4, 12, 12);

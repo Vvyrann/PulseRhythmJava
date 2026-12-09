@@ -20,9 +20,8 @@ public class BeatmapPlayer {
             throw new IllegalArgumentException("Beatmap must not be null.");
         }
 
-        this.beatmap = beatmap;
-
         audioPlayer.load(Path.of(beatmap.getAudioPath()));
+        this.beatmap = beatmap;
 
         System.out.println("Beatmap loaded: " + beatmap.getTitle());
         System.out.println("Audio length: " + audioPlayer.getLengthMs() + " ms");
@@ -45,6 +44,19 @@ public class BeatmapPlayer {
         audioPlayer.stop();
     }
 
+    public void close() {
+        audioPlayer.close();
+        beatmap = null;
+    }
+
+    public void setBeatmap(Beatmap beatmap) {
+        if (beatmap == null) throw new IllegalArgumentException("Beatmap must not be null.");
+        if (this.beatmap == null || !this.beatmap.getAudioPath().equals(beatmap.getAudioPath())) {
+            throw new IllegalArgumentException("Replacement beatmap must use the loaded audio file.");
+        }
+        this.beatmap = beatmap;
+    }
+
     public long getPositionMs() {
         return audioPlayer.getPositionMs();
     }
@@ -59,7 +71,7 @@ public class BeatmapPlayer {
         return audioPlayer.getLengthMs();
     }
     public List<Note> getNotes(){
-        return beatmap.getNotes();
+        return beatmap == null ? List.of() : beatmap.getNotes();
     }
 
 }

@@ -2,6 +2,7 @@ package UI.screen;
 
 import UI.AppFrame;
 import UI.Theme;
+import models.Song;
 
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -29,7 +30,7 @@ public class ResultPanel extends JPanel {
 
     private final AppFrame appFrame;
 
-    private SongSelectionPanel.SongData currentSong;
+    private Song currentSong;
     private String currentDifficulty = "Medium";
 
     private JLabel songTitleLabel;
@@ -205,14 +206,14 @@ public class ResultPanel extends JPanel {
         return footer;
     }
 
-    public void setResultData(SongSelectionPanel.SongData song, String difficulty,
+    public void setResultData(Song song, String difficulty,
                               int score, double accuracy, int maxCombo, String grade,
                               int perfect, int great, int good, int miss) {
         setResultData(song, song != null ? song.getTitle() : "Unknown Track",
                 difficulty, score, accuracy, maxCombo, grade, perfect, great, good, miss);
     }
 
-    public void setResultData(SongSelectionPanel.SongData song, String songTitle, String difficulty,
+    public void setResultData(Song song, String songTitle, String difficulty,
                               int score, double accuracy, int maxCombo, String grade,
                               int perfect, int great, int good, int miss) {
         this.currentSong = song;

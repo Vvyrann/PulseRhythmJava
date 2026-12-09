@@ -2,6 +2,7 @@ package UI.screen;
 
 import UI.AppFrame;
 import UI.Theme;
+import models.Settings;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -34,6 +35,7 @@ public class SettingsPanel extends JPanel {
     private static final boolean DEFAULT_FULLSCREEN = false;
 
     private final AppFrame appFrame;
+    private final Settings settings;
 
     private JSlider musicVolumeSlider;
     private JLabel musicVolumeValueLabel;
@@ -48,8 +50,13 @@ public class SettingsPanel extends JPanel {
     private JComboBox<String> resolutionCombo;
     private JToggleButton fullscreenToggle;
 
-    public SettingsPanel(AppFrame appFrame) {
+    public int getNoteSpeed() {
+        return settings.getNoteSpeed();
+    }
+
+    public SettingsPanel(AppFrame appFrame, Settings settings) {
         this.appFrame = appFrame;
+        this.settings = settings;
         setLayout(new BorderLayout(0, 14));
         setOpaque(false);
         setBorder(Theme.createPadding(24, 48, 24, 48));
@@ -106,21 +113,23 @@ public class SettingsPanel extends JPanel {
         JPanel card = createSectionCard("AUDIO SETTINGS");
         JPanel grid = createFormGrid();
 
-        musicVolumeSlider = Theme.createStyledSlider(0, 100, DEFAULT_MUSIC_VOL);
-        musicVolumeValueLabel = createValueLabel(DEFAULT_MUSIC_VOL + "%");
+        musicVolumeSlider = Theme.createStyledSlider(0, 100, settings.getMusicVolume());
+        musicVolumeValueLabel = createValueLabel(settings.getMusicVolume() + "%");
         musicVolumeSlider.addChangeListener(new ChangeListener() {
             @Override
             public void stateChanged(ChangeEvent e) {
                 musicVolumeValueLabel.setText(musicVolumeSlider.getValue() + "%");
+                settings.setMusicVolume(musicVolumeSlider.getValue());
             }
         });
 
-        sfxVolumeSlider = Theme.createStyledSlider(0, 100, DEFAULT_SFX_VOL);
-        sfxVolumeValueLabel = createValueLabel(DEFAULT_SFX_VOL + "%");
+        sfxVolumeSlider = Theme.createStyledSlider(0, 100, settings.getSfxVolume());
+        sfxVolumeValueLabel = createValueLabel(settings.getSfxVolume() + "%");
         sfxVolumeSlider.addChangeListener(new ChangeListener() {
             @Override
             public void stateChanged(ChangeEvent e) {
                 sfxVolumeValueLabel.setText(sfxVolumeSlider.getValue() + "%");
+                settings.setSfxVolume(sfxVolumeSlider.getValue());
             }
         });
 
@@ -135,12 +144,13 @@ public class SettingsPanel extends JPanel {
         JPanel card = createSectionCard("GAMEPLAY SETTINGS");
         JPanel grid = createFormGrid();
 
-        noteSpeedSlider = Theme.createStyledSlider(1, 10, DEFAULT_NOTE_SPEED);
-        noteSpeedValueLabel = createValueLabel(DEFAULT_NOTE_SPEED + "x");
+        noteSpeedSlider = Theme.createStyledSlider(1, 10, settings.getNoteSpeed());
+        noteSpeedValueLabel = createValueLabel(settings.getNoteSpeed() + "x");
         noteSpeedSlider.addChangeListener(new ChangeListener() {
             @Override
             public void stateChanged(ChangeEvent e) {
                 noteSpeedValueLabel.setText(noteSpeedSlider.getValue() + "x");
+                settings.setNoteSpeed(noteSpeedSlider.getValue());
             }
         });
 
@@ -149,9 +159,12 @@ public class SettingsPanel extends JPanel {
                 "Compact Labels",
                 "Numeric Star Rating"
         });
-        difficultyDisplayCombo.setSelectedIndex(DEFAULT_DIFFICULTY_DISPLAY_INDEX);
+        difficultyDisplayCombo.setSelectedIndex(settings.getDifficultyDisplayIndex());
 
-        hitEffectsToggle = Theme.createStyledToggle(DEFAULT_HIT_EFFECTS);
+        hitEffectsToggle = Theme.createStyledToggle(settings.isHitEffects());
+        difficultyDisplayCombo.addActionListener(e -> settings.setDifficultyDisplayIndex(
+                difficultyDisplayCombo.getSelectedIndex()));
+        hitEffectsToggle.addActionListener(e -> settings.setHitEffects(hitEffectsToggle.isSelected()));
 
         addSliderRow(grid, 0, "Note Speed", noteSpeedSlider, noteSpeedValueLabel);
         addControlRow(grid, 1, "Difficulty Display", difficultyDisplayCombo);
@@ -170,7 +183,7 @@ public class SettingsPanel extends JPanel {
                 "1280 x 800",
                 "1366 x 768"
         });
-        resolutionCombo.setSelectedIndex(DEFAULT_RESOLUTION_INDEX);
+        resolutionCombo.setSelectedIndex(settings.getResolutionIndex());
         resolutionCombo.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -178,7 +191,7 @@ public class SettingsPanel extends JPanel {
             }
         });
 
-        fullscreenToggle = Theme.createStyledToggle(DEFAULT_FULLSCREEN);
+        fullscreenToggle = Theme.createStyledToggle(settings.isFullscreen());
         fullscreenToggle.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -297,6 +310,8 @@ public class SettingsPanel extends JPanel {
     private void applyCurrentDisplaySettings() {
         String selectedRes = (String) resolutionCombo.getSelectedItem();
         boolean fullscreen = fullscreenToggle.isSelected();
+        settings.setResolutionIndex(resolutionCombo.getSelectedIndex());
+        settings.setFullscreen(fullscreen);
         appFrame.applyDisplaySettings(selectedRes, fullscreen);
     }
 

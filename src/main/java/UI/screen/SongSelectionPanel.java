@@ -2,6 +2,9 @@ package UI.screen;
 
 import UI.AppFrame;
 import UI.Theme;
+import models.Song;
+import models.SongGroup;
+import storage.SongStorage;
 
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -19,6 +22,7 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.Box;
@@ -34,11 +38,11 @@ public class SongSelectionPanel extends JPanel {
     public static final String[] DIFFICULTIES = {"Easy", "Medium", "Hard", "Extreme"};
 
     private final AppFrame appFrame;
-    private final List<SongData> songs = new ArrayList<SongData>();
+    private final SongGroup songGroup = new SongGroup();
     private final List<SongItemCard> songCards = new ArrayList<SongItemCard>();
 
     private JPanel songListContainer;
-    private SongData selectedSong;
+    private Song selectedSong;
     private String selectedDifficulty = "Medium";
 
     private CoverArtPanel detailCoverPanel;
@@ -60,8 +64,9 @@ public class SongSelectionPanel extends JPanel {
         add(buildFooterSection(), BorderLayout.SOUTH);
 
         loadSampleSongs();
-        if (!songs.isEmpty()) {
-            selectSong(songs.get(0));
+        loadSavedSongs();
+        if (!songGroup.getSongs().isEmpty()) {
+            selectSong(songGroup.getSongs().get(0));
         }
     }
 
@@ -245,18 +250,41 @@ public class SongSelectionPanel extends JPanel {
     }
 
     private void loadSampleSongs() {
-        addSong(new SongData("Neon Overdrive", "Kairo Synth", "03:18", "Lv. 3 - 9", 138,
-                Theme.ELECTRIC_BLUE, Theme.CYAN_ACCENT));
-        addSong(new SongData("Midnight Synthwave", "Luna & The Echoes", "03:42", "Lv. 2 - 8", 124,
-                Theme.NEON_PURPLE, Theme.NEON_PINK));
-        addSong(new SongData("Cybernetic Horizon", "Vortex Drive", "02:56", "Lv. 4 - 10", 152,
-                Theme.CYAN_ACCENT, Theme.ELECTRIC_BLUE));
-        addSong(new SongData("Pulse of Eternity", "Aetheris", "04:05", "Lv. 5 - 11", 165,
-                Theme.NEON_PINK, Theme.NEON_PURPLE));
+        addSong(new Song("Jingle Bells", "Traditional", "03:42", "Lv. 3 - 9", 177,
+                Theme.ELECTRIC_BLUE, Theme.CYAN_ACCENT,
+                Path.of("data", "audio", "jingle_bells.mp3").toAbsolutePath().toString()));
+        addSong(new Song("Set Fire to the Rain", "Adele", "02:30", "Lv. 2 - 8", 162,
+                Theme.NEON_PURPLE, Theme.NEON_PINK,
+                Path.of("data", "audio", "set_fire_to_the_rain.mp3").toAbsolutePath().toString()));
+        addSong(new Song("I Wanna Be Yours", "Arctic Monkeys", "05:28", "Lv. 4 - 10", 71,
+                Theme.CYAN_ACCENT, Theme.ELECTRIC_BLUE,
+                Path.of("data", "audio", "i_wanna_be_yours.mp3").toAbsolutePath().toString()));
+        addSong(new Song("Photograph", "Ed Sheeran", "02:33", "Lv. 5 - 11", 177,
+                Theme.NEON_PINK, Theme.NEON_PURPLE,
+                Path.of("data", "audio", "photograph.mp3").toAbsolutePath().toString()));
     }
 
-    public void addSong(SongData song) {
-        songs.add(song);
+    private void loadSavedSongs() {
+        try {
+            for (Song savedSong : new SongStorage().load()) {
+                Song existing = findSongByAudioPath(savedSong.getAudioPath());
+                if (existing == null) {
+                    addSong(savedSong);
+                } else {
+                    existing.setBpm(savedSong.getBpm());
+                    existing.setDuration(savedSong.getDuration());
+                    existing.setExtremeUnlocked(savedSong.isExtremeUnlocked());
+                }
+            }
+        } catch (java.io.IOException ex) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Saved songs could not be loaded: " + ex.getMessage(),
+                    "Library Storage Error", javax.swing.JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    public void addSong(Song song) {
+        songGroup.add(song);
         SongItemCard card = new SongItemCard(song);
         songCards.add(card);
         songListContainer.add(card);
@@ -265,7 +293,29 @@ public class SongSelectionPanel extends JPanel {
         songListContainer.repaint();
     }
 
-    public void selectSong(SongData song) {
+    public List<Song> getSongs() {
+        return songGroup.getSongs();
+    }
+
+    private Song findSongByAudioPath(String audioPath) {
+        if (audioPath == null) return null;
+        for (Song song : songGroup.getSongs()) {
+            if (audioPath.equals(song.getAudioPath())) return song;
+        }
+        return null;
+    }
+
+    public void refreshSongMetadata(Song song) {
+        if (selectedSong == song) {
+            detailMetaLabel.setText("Duration: " + song.getDuration() + "   •   "
+                    + song.getBpm() + " BPM   •   " + song.getDifficultyRange());
+        }
+        for (SongItemCard card : songCards) {
+            if (card.getSong() == song) card.refreshMetadata();
+        }
+    }
+
+    public void selectSong(Song song) {
         this.selectedSong = song;
 
         if ("Extreme".equals(selectedDifficulty) && !song.isExtremeUnlocked()) {
@@ -286,7 +336,7 @@ public class SongSelectionPanel extends JPanel {
     }
 
     public void markHardCompleted(String songTitle) {
-        for (SongData song : songs) {
+        for (Song song : songGroup.getSongs()) {
             if (song.getTitle().equals(songTitle)) {
                 song.setExtremeUnlocked(true);
                 if (song == selectedSong) {
@@ -330,44 +380,13 @@ public class SongSelectionPanel extends JPanel {
         Theme.paintRhythmBackground(g, getWidth(), getHeight());
     }
 
-    public static class SongData {
-        private final String title;
-        private final String artist;
-        private final String duration;
-        private final String difficultyRange;
-        private final int bpm;
-        private final Color primaryColor;
-        private final Color secondaryColor;
-        private boolean extremeUnlocked = false;
-
-        public SongData(String title, String artist, String duration, String difficultyRange,
-                        int bpm, Color primaryColor, Color secondaryColor) {
-            this.title = title;
-            this.artist = artist;
-            this.duration = duration;
-            this.difficultyRange = difficultyRange;
-            this.bpm = bpm;
-            this.primaryColor = primaryColor;
-            this.secondaryColor = secondaryColor;
-        }
-
-        public String getTitle() { return title; }
-        public String getArtist() { return artist; }
-        public String getDuration() { return duration; }
-        public String getDifficultyRange() { return difficultyRange; }
-        public int getBpm() { return bpm; }
-        public Color getPrimaryColor() { return primaryColor; }
-        public Color getSecondaryColor() { return secondaryColor; }
-        public boolean isExtremeUnlocked() { return extremeUnlocked; }
-        public void setExtremeUnlocked(boolean extremeUnlocked) { this.extremeUnlocked = extremeUnlocked; }
-    }
-
     private class SongItemCard extends JPanel {
-        private final SongData song;
+        private final Song song;
+        private JLabel durationLabel;
         private boolean selected = false;
         private boolean hovered = false;
 
-        public SongItemCard(final SongData song) {
+        public SongItemCard(final Song song) {
             this.song = song;
             setLayout(new BorderLayout(12, 0));
             setOpaque(false);
@@ -395,7 +414,7 @@ public class SongSelectionPanel extends JPanel {
             rightMeta.setLayout(new BoxLayout(rightMeta, BoxLayout.Y_AXIS));
             rightMeta.setOpaque(false);
 
-            JLabel durationLabel = new JLabel(song.getDuration(), SwingConstants.RIGHT);
+            durationLabel = new JLabel(song.getDuration(), SwingConstants.RIGHT);
             durationLabel.setFont(Theme.FONT_BODY_BOLD);
             durationLabel.setForeground(Theme.CYAN_ACCENT);
             durationLabel.setAlignmentX(RIGHT_ALIGNMENT);
@@ -433,7 +452,9 @@ public class SongSelectionPanel extends JPanel {
             });
         }
 
-        public SongData getSong() { return song; }
+        public Song getSong() { return song; }
+
+        public void refreshMetadata() { durationLabel.setText(song.getDuration()); }
 
         public void setSelected(boolean selected) {
             this.selected = selected;

@@ -88,6 +88,13 @@ public class GameSession {
         return (System.nanoTime() - startTime) / 1_000_000;
     }
 
+    /** Synchronizes gameplay judgements to the audio player's playback clock. */
+    public void synchronizeSongTime(long songTimeMs) {
+        if (!running || paused) return;
+        long safeTime = Math.max(0, songTimeMs);
+        startTime = System.nanoTime() - safeTime * 1_000_000;
+    }
+
     public boolean isActive(){
         return running && !paused;
     }

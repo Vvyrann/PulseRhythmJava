@@ -2,6 +2,7 @@ package UI.screen;
 
 import UI.AppFrame;
 import UI.Theme;
+import models.Song;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -229,10 +230,16 @@ public class ImportSongPanel extends JPanel {
         String artist = artistField.getText().trim();
         String duration = durationField.getText().trim();
         String bpmText = bpmField.getText().trim();
+        String audioPath = audioPathField.getText().trim();
 
         if (title.isEmpty() || artist.isEmpty()) {
             statusLabel.setForeground(Theme.STATUS_DANGER);
             statusLabel.setText("Please enter both a Song Title and Artist Name.");
+            return;
+        }
+        if (audioPath.isEmpty() || !new File(audioPath).isFile()) {
+            statusLabel.setForeground(Theme.STATUS_DANGER);
+            statusLabel.setText("Choose a valid audio file before importing.");
             return;
         }
 
@@ -255,8 +262,8 @@ public class ImportSongPanel extends JPanel {
         String diffRange = (String) difficultyRangeCombo.getSelectedItem();
         Color[] colors = resolveCoverColors(colorThemeCombo.getSelectedIndex());
 
-        SongSelectionPanel.SongData newSong = new SongSelectionPanel.SongData(
-                title, artist, duration, diffRange, bpm, colors[0], colors[1]);
+        Song newSong = new Song(
+                title, artist, duration, diffRange, bpm, colors[0], colors[1], audioPath);
 
         clearForm();
         appFrame.importNewSong(newSong);

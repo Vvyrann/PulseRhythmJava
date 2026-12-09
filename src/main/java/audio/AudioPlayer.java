@@ -8,7 +8,6 @@ import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.UnsupportedAudioFileException;
 import java.io.IOException;
 import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.Mixer;
 
 public class AudioPlayer {
     private Clip clip;
@@ -42,20 +41,7 @@ public void load(Path audioPath) throws UnsupportedAudioFileException, IOExcepti
         try (AudioInputStream decodedStream =
                 AudioSystem.getAudioInputStream(decodedFormat, sourceStream)) {
 
-            Mixer.Info speaker = null;
-
-for (Mixer.Info info : AudioSystem.getMixerInfo()) {
-    if (info.getName().equals("Speakers (Realtek(R) Audio)")) {
-        speaker = info;
-        break;
-    }
-}
-
-if (speaker == null) {
-    throw new LineUnavailableException("Realtek speakers not found!");
-}
-
-clip = AudioSystem.getClip(speaker);
+            clip = AudioSystem.getClip();
 
             System.out.println("Opening audio clip...");
             clip.open(decodedStream);

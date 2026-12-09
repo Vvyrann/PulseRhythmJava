@@ -6,12 +6,19 @@ import UI.screen.MainMenuPanel;
 import UI.screen.ResultPanel;
 import UI.screen.SettingsPanel;
 import UI.screen.SongSelectionPanel;
+import models.Song;
+import models.Settings;
+import storage.SongStorage;
+import audio.BeatmapPlayer;
+import game.Beatmap;
+import game.BeatmapGenerator;
+import game.GameSession;
 
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
+import java.nio.file.Path;
 
 public class AppFrame extends JFrame {
 
@@ -34,6 +41,11 @@ public class AppFrame extends JFrame {
     private final ImportSongPanel importSongPanel;
     private final GamePlayPanel gamePlayPanel;
     private final ResultPanel resultPanel;
+    private final BeatmapPlayer beatmapPlayer = new BeatmapPlayer();
+    private boolean audioLoaded;
+    private final Settings settings = new Settings();
+    private final SongStorage songStorage = new SongStorage();
+    private long currentTrackLengthMs;
 
     public AppFrame() {
         setTitle("Rhythm Pulse");
@@ -45,7 +57,7 @@ public class AppFrame extends JFrame {
         cardContainer.setPreferredSize(new Dimension(DEFAULT_WIDTH, DEFAULT_HEIGHT));
 
         mainMenuPanel = new MainMenuPanel(this);
-        settingsPanel = new SettingsPanel(this);
+        settingsPanel = new SettingsPanel(this, settings);
         songSelectionPanel = new SongSelectionPanel(this);
         importSongPanel = new ImportSongPanel(this);
         gamePlayPanel = new GamePlayPanel(this);
@@ -81,15 +93,22 @@ public class AppFrame extends JFrame {
         cardLayout.show(cardContainer, SCREEN_IMPORT_SONG);
     }
 
-    public void importNewSong(SongSelectionPanel.SongData song) {
+    public void importNewSong(Song song) {
         if (song != null) {
             songSelectionPanel.addSong(song);
+            try {
+                songStorage.save(songSelectionPanel.getSongs());
+            } catch (java.io.IOException ex) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Song was added for this session but could not be saved: " + ex.getMessage(),
+                        "Library Storage Error", javax.swing.JOptionPane.WARNING_MESSAGE);
+            }
             songSelectionPanel.selectSong(song);
         }
         showSongSelection();
     }
 
-    public void showResult(SongSelectionPanel.SongData song, String difficulty,
+    public void showResult(Song song, String difficulty,
                            int score, double accuracy, int maxCombo, String grade,
                            int perfect, int great, int good, int miss) {
         resultPanel.setResultData(song, difficulty, score, accuracy, maxCombo, grade,
@@ -97,29 +116,93 @@ public class AppFrame extends JFrame {
         cardLayout.show(cardContainer, SCREEN_RESULT);
     }
 
-    public void launchSampleGameplay(SongSelectionPanel.SongData song, String difficulty) {
+    public void launchSampleGameplay(Song song, String difficulty) {
         if (song == null) {
             showSongSelection();
             return;
         }
+        beatmapPlayer.stop();
+        beatmapPlayer.close();
+        audioLoaded = false;
+        long analyzedDuration = BeatmapGenerator.getAnalyzedDurationMs(song);
+        currentTrackLengthMs = analyzedDuration > 0 ? analyzedDuration : parseDurationMs(song.getDuration());
+        if (currentTrackLengthMs <= 0) currentTrackLengthMs = parseDurationMs(song.getDuration());
+        Beatmap beatmap = BeatmapGenerator.generate(song, difficulty, currentTrackLengthMs);
+        if (song.getAudioPath() != null) {
+            try {
+                beatmapPlayer.loadBeatmap(beatmap);
+                long decodedDuration = beatmapPlayer.getLengthMs();
+                if (decodedDuration > 0) {
+                    if (Math.abs(decodedDuration - currentTrackLengthMs) > 100) {
+                        currentTrackLengthMs = decodedDuration;
+                        beatmap = BeatmapGenerator.generate(song, difficulty, currentTrackLengthMs);
+                        beatmapPlayer.setBeatmap(beatmap);
+                    }
+                    audioLoaded = true;
+                }
+            } catch (Exception ex) {
+                beatmapPlayer.close();
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Could not play this audio file: " + ex.getMessage(),
+                        "Audio Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        }
+        song.setBpm((int) Math.round(beatmap.getBpm()));
+        song.setDuration(formatDuration(currentTrackLengthMs));
+        songSelectionPanel.refreshSongMetadata(song);
+        if (audioLoaded) beatmapPlayer.play();
         cardLayout.show(cardContainer, SCREEN_GAMEPLAY);
+        gamePlayPanel.startSong(song, difficulty, new GameSession(beatmap), beatmapPlayer,
+                currentTrackLengthMs, settingsPanel.getNoteSpeed());
     }
 
-    public void finishGameplay(SongSelectionPanel.SongData song, String difficulty,
+    public void finishGameplay(Song song, String difficulty,
                                int score, double accuracy, int maxCombo, String grade,
                                int perfect, int great, int good, int miss) {
-        if (song != null && "Hard".equalsIgnoreCase(difficulty)) {
+        stopAudio();
+        if (song != null && "Hard".equalsIgnoreCase(difficulty) && !"F".equalsIgnoreCase(grade)) {
             songSelectionPanel.markHardCompleted(song.getTitle());
+            try {
+                songStorage.save(songSelectionPanel.getSongs());
+            } catch (java.io.IOException ex) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Extreme unlock could not be saved: " + ex.getMessage(),
+                        "Library Storage Error", javax.swing.JOptionPane.WARNING_MESSAGE);
+            }
         }
         showResult(song, difficulty, score, accuracy, maxCombo, grade, perfect, great, good, miss);
     }
 
-    public void retryCurrentSong(SongSelectionPanel.SongData song, String difficulty) {
+    public void retryCurrentSong(Song song, String difficulty) {
         if (song == null) {
             showSongSelection();
         } else {
             launchSampleGameplay(song, difficulty);
         }
+    }
+
+    public void pauseAudio() { if (audioLoaded) beatmapPlayer.pause(); }
+    public void resumeAudio() { if (audioLoaded) beatmapPlayer.resume(); }
+    public void stopAudio() {
+        beatmapPlayer.stop();
+        beatmapPlayer.close();
+        audioLoaded = false;
+    }
+    public boolean hasLoadedAudio() { return audioLoaded; }
+    public long getAudioPositionMs() { return audioLoaded ? beatmapPlayer.getPositionMs() : 0; }
+    private long parseDurationMs(String duration) {
+        try {
+            String[] parts = duration.split(":");
+            return (Long.parseLong(parts[0]) * 60 + Long.parseLong(parts[1])) * 1000;
+        } catch (RuntimeException ex) {
+            return 200_000;
+        }
+    }
+
+    private String formatDuration(long durationMs) {
+        long totalSeconds = Math.max(0, durationMs / 1000);
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", totalSeconds / 60, totalSeconds % 60);
     }
 
     public void applyDisplaySettings(String resolutionOption, boolean fullscreen) {
@@ -147,13 +230,4 @@ public class AppFrame extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                AppFrame frame = new AppFrame();
-                frame.setVisible(true);
-            }
-        });
-    }
 }
