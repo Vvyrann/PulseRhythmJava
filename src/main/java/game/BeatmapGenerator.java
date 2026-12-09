@@ -10,7 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Builds BPM-aligned charts. Built-in songs each have a rhythm chart matching their generated drum groove. */
 public final class BeatmapGenerator {
     private static final ConcurrentHashMap<Path, AudioBeatAnalyzer> AUDIO_ANALYSIS = new ConcurrentHashMap<>();
 

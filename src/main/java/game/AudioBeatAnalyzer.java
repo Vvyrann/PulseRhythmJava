@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Extracts a beat grid and transient strengths from a decoded audio file. */
 public final class AudioBeatAnalyzer {
     private static final double ENVELOPE_FRAME_MS = 10.0;
 
